@@ -5,7 +5,8 @@
 網頁：https://ngyihsin.github.io/macro-dashboard/
 
 - `index.html`：網頁，沒有使用外部程式庫
-- `data.json`：資料快照，一行一個指標，`d` 是 1970-01-01 起的天數，`v` 是數值
+- `update.py`：從公開來源更新資料，由 GitHub Actions 每天執行 4 次（台北時間約 7:17、15:47、18:47、22:47）
+- `data.json`：資料，一行一個指標，`d` 是 1970-01-01 起的天數，`v` 是數值
 
 庫存天數 = 季底存貨 ÷ 當季營業成本 × 當季天數。
 

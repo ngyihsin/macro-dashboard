@@ -48,8 +48,8 @@ footer p{margin:0 0 8px}
 <p><b>時間對齊：</b>月資料和季資料放在它所屬的月份或季底，但通常晚幾週才公布。所以圖上看起來「領先」，不代表當時就能知道。兩條線一起動，也不代表互為因果。</p>
 <p><b>庫存天數：</b>季底存貨除以當季營業成本，再乘以當季天數。天數上升，可能是貨賣得慢，也可能是公司提前備貨。中位數要 8 家（輝達、超微、博通、高通、邁威爾、聯發科、聯詠、瑞昱）都有資料才算。英特爾有自己的工廠，美光做記憶體，所以不算在內。</p>
 <p><b>台積電：</b>本益比用最近四季每股盈餘。</p>
-<p>三年以前的每日資料改成每週一點。這裡是定期更新的快照，不是即時報價。</p>
-<p>來源：美國聯準會、聖路易聯準銀行 FRED、費城與芝加哥聯準銀行、美國勞工統計局、經濟分析局、普查局、能源資訊局、美國證管會財報、公開資訊觀測站、主計總處、國發會、財政部、期交所、證交所。年增率、庫存天數等數字由本站計算，與各來源無關。僅供參考，不是投資建議。</p>
+<p>三年以前的每日資料改成每週一點。資料由 GitHub Actions 每天自動更新 4 次，不是即時報價。網頁開著時，每 10 分鐘會檢查一次新資料。</p>
+<p>來源：美國聯準會、聖路易聯準銀行 FRED、費城與芝加哥聯準銀行、美國勞工統計局、經濟分析局、普查局、能源資訊局、美國證管會財報、公開資訊觀測站、FinMind、主計總處、國發會、財政部、期交所、證交所。年增率、庫存天數等數字由本站計算，與各來源無關。僅供參考，不是投資建議。</p>
 </footer></main>
 <script>
 {
@@ -130,14 +130,15 @@ $('chart').addEventListener('pointerup',()=>{if(!drag)return;const[a,b]=drag.sor
 $('chart').addEventListener('pointercancel',()=>{drag=null;cursor()});
 $('chart').addEventListener('pointerleave',()=>{if(!drag){cur=null;cursor()}});
 $('chart').addEventListener('keydown',e=>{if(!geo||!/^Arrow(Left|Right)$/.test(e.key))return;e.preventDefault();const s=Math.max(1,Math.round((geo.x1-geo.x0)/120));cur=Math.min(geo.x1,Math.max(geo.x0,(cur??geo.x1)+(e.key==='ArrowLeft'?-s:s)));cursor()});
-async function live(){let j;try{const r=await fetch('api/live');if(!r.ok)throw 0;j=await r.json();if(!j.q)throw 0}catch{return false}
- for(const[i,q]of Object.entries(j.q)){const s=S[i],d=Date.parse(q.date+'T00:00:00Z')/864e5;if(!s||!Number.isFinite(q.v)||!Number.isFinite(d))continue;const e=s.d.at(-1);if(d===e)s.v[s.v.length-1]=q.v;else if(d>e){s.d.push(d);s.v.push(q.v)}else continue;s.live=q.time}
- $('stamp').className='on';$('stamp').textContent='即時報價 '+j.now+'，每 30 秒更新';if(!drag){const f=document.activeElement;$('legend').contains(f)?draw():(legend(),draw())}return true}
-(async()=>{try{const r=await fetch('data.json');if(!r.ok)throw Error(r.status);for(const s of await r.json())if(s.id==='_meta')$('stamp').textContent='資料更新：'+s.built;else{S[s.id]=s;order.push(s.id)}}
- catch{$('stamp').textContent='資料讀取失敗，請重新整理';return}
+const RAW='https://raw.githubusercontent.com/ngyihsin/macro-dashboard/main/data.json';let built='';
+async function load(){let j;for(const u of[RAW,'data.json?'+Date.now()]){try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;j=await r.json();break}catch{}}
+ if(!j)return false;const m=j.find(s=>s.id==='_meta');if(m.built===built)return false;built=m.built;order=[];
+ for(const s of j)if(s.id!=='_meta'){S[s.id]=s;order.push(s.id)}
+ const bad=(m.failed||[]).filter(i=>S[i]).map(i=>S[i].name);$('stamp').textContent='資料更新：'+m.built+(bad.length?'，這次沒更新到：'+bad.join('、'):'');return true}
+(async()=>{if(!await load()){$('stamp').textContent='資料讀取失敗，請重新整理';return}
  try{const o=JSON.parse(localStorage.getItem('macro-v2'));if(o?.sel?.length){st={...st,...o,zoom:null};st.sel=st.sel.filter(x=>S[x.id])}}catch{}
  if(!st.sel.length)st.sel=PRE.find(p=>p[0]==='台股與外資')[1].filter(i=>S[i]).map((id,c)=>({id,c,flip:false}));
  controls();all();const ro=new ResizeObserver(draw);ro.observe($('wrap'));
-})();
+ setInterval(async()=>{if(!document.hidden&&!drag&&await load())all()},600000)})();
 }
 </script></body></html>
